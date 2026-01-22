@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from requests.exceptions import HTTPError
 
-from api.client import TMDBClient
+from api.client import TMDBClient, Account
 
 load_dotenv()
 
@@ -12,7 +12,7 @@ EXAMPLE_MOVIE_ID = 278  # The Shawshank Redemption
 EXAMPLE_TV_ID = 250307   # The Pitt
 INVALID_MEDIA_ID = 9999999999  # For negative test cases
 INVALID_ACCOUNT_ID = 0  # Should default to correct account ID
-
+INVALID_TOKEN = "invalid_token"  # For negative test cases
 
 @pytest.fixture(scope="session")
 def token():
@@ -30,12 +30,23 @@ def account_id():
         pytest.skip("ACCOUNT_ID not set in environment variables")
     return account_id
 
+@pytest.fixture(scope="session")
+def account(token, account_id):
+    """ Account fixture for tests for the entire pytest session """
+    return Account(token=token, id=account_id)
 
+@pytest.fixture(scope="session")
+def invalid_id_account(token):
+    return Account(token=token, id=INVALID_ACCOUNT_ID)
+
+@pytest.fixture(scope="session")
+def invalid_token_account(account_id):
+    return Account(token=INVALID_TOKEN, id=account_id)
 
 @pytest.fixture
-def clean_client(token, account_id):
+def clean_client(account):
     """ Test client fixture that is generated once per test and cleaned up after use """
-    clean_client = TMDBClient(token=token, account_id=account_id)
+    clean_client = TMDBClient(account)
     yield clean_client
 
     # (id, media_type)
@@ -132,10 +143,7 @@ class TestAddFavorite:
         - success field being True
         - exact status message
         """
-        get_resp = clean_client.get_favorite_movies()
-        assert get_resp.status_code >= 200 and get_resp.status_code < 300
-        get_resp_body = get_resp.json()
-        assert get_resp_body["total_results"] == 0
+        assert clean_client.movie_favorite_list_is_empty() is True
 
         remove_resp = clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=False)
         assert remove_resp.status_code >= 200 and remove_resp.status_code < 300
@@ -206,7 +214,7 @@ class TestAddFavorite:
                 assert resp_body["status_message"] == "The resource you requested could not be found."
                 assert resp_body["success"] is False
 
-    def test_account_id_defaults_correctly(self, token):
+    def test_account_id_defaults_correctly(self, invalid_id_account):
         """ Test that passing an invalid account ID uses the default from the API token.
         Putting an invalid account ID should not raise an error and the request should succeed.
         Response is checked for:
@@ -215,7 +223,7 @@ class TestAddFavorite:
         - status message is exact
         - success field being True
         """
-        client_with_invalid_account = TMDBClient(token=token, account_id=INVALID_ACCOUNT_ID)
+        client_with_invalid_account = TMDBClient(account=invalid_id_account)
         resp = client_with_invalid_account.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
         assert resp.status_code >= 200 and resp.status_code < 300
         resp_body = resp.json()
@@ -228,8 +236,8 @@ class TestAddFavorite:
         resp_body_cleanup = resp_cleanup.json()
         assert resp_body_cleanup["status_code"] == self.DELETE_CODE
 
-    def test_invalid_token(self, account_id):
-        client_with_invalid_token = TMDBClient(token="invalid_token", account_id=account_id)
+    def test_invalid_token(self, invalid_token_account):
+        client_with_invalid_token = TMDBClient(account=invalid_token_account)
         with pytest.raises(HTTPError):
             resp = client_with_invalid_token.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
             assert resp.status_code == 401
@@ -252,58 +260,19 @@ class TestAddFavorite:
         """
 
         loops_to_toggle = 3
-        for loop in range(loops_to_toggle):
+        for _ in range(loops_to_toggle):
             # Add to favorites
-            resp_add = clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
+            resp_add = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=True)
             assert resp_add.status_code >= 200 and resp_add.status_code < 300
             resp_body_add = resp_add.json()
             assert resp_body_add["success"] is True
             assert resp_body_add["status_code"] == self.SUCCESS_CODE
 
             # Remove from favorites
-            resp_remove = clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=False)
+            resp_remove = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=False)
             assert resp_remove.status_code >= 200 and resp_remove.status_code < 300
             resp_body_remove = resp_remove.json()
             assert resp_body_remove["success"] is True
             assert resp_body_remove["status_code"] == self.DELETE_CODE
 
-        resp_final = clean_client.get_favorite_movies()
-        assert resp_final.status_code >= 200 and resp_final.status_code < 300
-        resp_body_final = resp_final.json()
-        assert resp_body_final["total_results"] == 0
-
-class TestGetFavoriteMovies:
-    """ This class holds all the tests for the GET favorite movies endpoint.
-    Note: This test is not counted towards the assignment just for me to test the client.
-    """
-
-    @pytest.mark.skip(reason="Not part of assignment requirements")
-    def test_get_favorite_movies(self, clean_client):
-        """ Test the response for the endpoint has expected fields and values.
-        This test would ensure that all expected fields are present."""
-        resp = clean_client.get_favorite_movies()
-        assert resp.status_code >= 200 and resp.status_code < 300
-        resp_body = resp.json()
-        assert "results" in resp_body
-        assert isinstance(resp_body["results"], list)
-        assert resp_body["page"] == 1
-        assert resp_body["total_pages"] == 0
-        assert resp_body["total_results"] == 0
-
-class TestGetFavoriteTV:
-    """ This class holds all the tests for the GET favorite TV endpoint.
-    Note: This test is not counted towards the assignment just for me to test the client.
-    """
-
-    @pytest.mark.skip(reason="Not part of assignment requirements")
-    def test_get_favorite_tv(self, clean_client):
-        """ Test the response for the endpoint has expected fields and values.
-        This test would ensure that all expected fields are present."""
-        resp = clean_client.get_favorite_tv()
-        assert resp.status_code >= 200 and resp.status_code < 300
-        resp_body = resp.json()
-        assert "results" in resp_body
-        assert isinstance(resp_body["results"], list)
-        assert resp_body["page"] == 1
-        assert resp_body["total_pages"] == 0
-        assert resp_body["total_results"] == 0
+        assert clean_client.tv_favorite_list_is_empty() is True
