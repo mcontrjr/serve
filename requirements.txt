@@ -1,0 +1,10 @@
+python-dotenv
+pytest
+
+# API
+requests
+
+# WEB_UI
+playwright
+pytest-playwright
+pytest-html
