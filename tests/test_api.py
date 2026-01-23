@@ -62,7 +62,6 @@ def clean_client(account):
             print(f"Cleanup failed for {media_type} with ID {id}: {e}")
             print("Failure occured in clean up and not test case")
 
-
 class TestAddFavorite:
 
     SUCCESS_CODE = 1
@@ -72,6 +71,7 @@ class TestAddFavorite:
     INVALID_API_KEY = 7  # Invalid API key
     NOT_FOUND_CODE = 34  # Resource not found
 
+    @pytest.mark.api
     def test_add_favorite_movie_type(self, clean_client):
         """ Test adding a favorite movie to a clean user with no favorites.
         This is the happy path test case that you can favorite a movie type with a valid movie id.
@@ -83,6 +83,7 @@ class TestAddFavorite:
         assert resp_body["status_message"] == "Success."
         assert resp_body["success"] is True
 
+    @pytest.mark.api
     def test_add_favorite_tv_type(self, clean_client):
         """ Test adding a favorite TV show to a clean user with no favorites.
         This is the happy path of adding a favorite tv type with a valid tv id.
@@ -94,6 +95,7 @@ class TestAddFavorite:
         assert resp_body["status_message"] == "Success."
         assert resp_body["success"] is True
 
+    @pytest.mark.api
     def test_add_duplicate_favorite(self, clean_client):
         """ Test adding a duplicate favorite media (idempotency).
         This test checks the response for:
@@ -115,6 +117,7 @@ class TestAddFavorite:
         assert resp_body["status_message"] == "The item/record was updated successfully."
         assert resp_body["success"] is True
 
+    @pytest.mark.api
     def test_remove_favorite(self, clean_client):
         """ Test removing a favorite media by setting favorite to False.
         This test checks the response for:
@@ -134,6 +137,7 @@ class TestAddFavorite:
         assert resp_body["status_message"] == "The item/record was deleted successfully."
         assert resp_body["success"] is True
 
+    @pytest.mark.api
     def test_remove_favorite_that_is_not_in_list(self, clean_client):
         """ Test removing a favorite media that is not in the favorite list.
         Initially the account has no favorites which we will assert before removing.
@@ -152,6 +156,7 @@ class TestAddFavorite:
         assert remove_resp_body["status_message"] == "The item/record was deleted successfully."
         assert remove_resp_body["success"] is True
 
+    @pytest.mark.api
     def test_favorite_is_added_to_list(self, clean_client):
         """ Test that after adding a favorite media, it appears in the favorite list.
         This test checks that the added favorite media is present in the favorite movies list.
@@ -173,6 +178,7 @@ class TestAddFavorite:
         result = resp_body["results"][0]
         assert result["id"] == EXAMPLE_MOVIE_ID
 
+    @pytest.mark.api
     def test_add_favorite_invalid_media_id(self, clean_client):
         """ Tests adding an invalid media ID to favorites.
         The test checks the response for:
@@ -189,6 +195,7 @@ class TestAddFavorite:
             assert resp_body["status_message"] == "Invalid id: The pre-requisite id is invalid or not found."
             assert resp_body["success"] is False
 
+    @pytest.mark.api
     def test_add_invalid_media_types(self, clean_client):
         """ Test adding a favorite with invalid media types.
         The response is expected to raise an HTTPError and will check the response for:
@@ -214,6 +221,7 @@ class TestAddFavorite:
                 assert resp_body["status_message"] == "The resource you requested could not be found."
                 assert resp_body["success"] is False
 
+    @pytest.mark.api
     def test_account_id_defaults_correctly(self, invalid_id_account):
         """ Test that passing an invalid account ID uses the default from the API token.
         Putting an invalid account ID should not raise an error and the request should succeed.
@@ -236,6 +244,7 @@ class TestAddFavorite:
         resp_body_cleanup = resp_cleanup.json()
         assert resp_body_cleanup["status_code"] == self.DELETE_CODE
 
+    @pytest.mark.api
     def test_invalid_token(self, invalid_token_account):
         client_with_invalid_token = TMDBClient(account=invalid_token_account)
         with pytest.raises(HTTPError):
@@ -246,6 +255,7 @@ class TestAddFavorite:
             assert resp_body["status_message"] == "Invalid API key: You must be granted a valid key."
             assert resp_body["success"] is False
 
+    @pytest.mark.api
     def test_rapid_toggle_of_favorite(self, clean_client):
         """ Test rapid toggling of favorite status for a media item.
         This tests adds the same media item in a loop and finally checks that the item was indeed never added to favorites.
