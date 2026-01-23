@@ -14,7 +14,7 @@ else
     echo "Created virtual environment at $VENV_DIR"
 fi
 
-source "$VENV_DIR"/bin/activate
+source .venv/bin/activate
 
 if command -v pip &> /dev/null; then
     echo "pip is installed."

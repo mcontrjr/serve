@@ -56,10 +56,3 @@ def test_sauce_shopping_flow(page: Page, user: User):
     items_in_cart = cart_page.get_cart_item_names()
     assert CHEAPEST_ITEM_NAME not in items_in_cart
 
-
-
-
-
-
-
-

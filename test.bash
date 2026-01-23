@@ -8,6 +8,8 @@ For help message: test.bash -h | --help
 If no args are passed the test will run for both suites.
 "
 
+source .venv/bin/activate
+
 if [ "$1" == "-h" ] || [ "$1" == "--help" ]; then
     echo "$HELP_MESSAGE"
     exit 0

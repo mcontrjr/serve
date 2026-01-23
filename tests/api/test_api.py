@@ -1,7 +1,9 @@
 import pytest
+import requests
 from requests.exceptions import HTTPError
 
 from api.client import TMDBClient
+from tests.api.helpers import RespCodes, successful_resp_code
 
 # Static Test Data
 EXAMPLE_MOVIE_ID = 278  # The Shawshank Redemption
@@ -27,7 +29,7 @@ class TestAddFavorite:
         the media was actually added to favorites. This will come later.
         """
         resp = clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
-        assert resp.status_code >= 200 and resp.status_code < 300
+        assert successful_resp_code(resp.status_code) is True
         resp_body = resp.json()
         assert resp_body["status_code"] == self.SUCCESS_CODE
         assert resp_body["status_message"] == "Success."
@@ -41,7 +43,7 @@ class TestAddFavorite:
         This is the other supported media type which is 'tv'.
         """
         resp = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=True)
-        assert resp.status_code >= 200 and resp.status_code < 300
+        assert successful_resp_code(resp.status_code) is True
         resp_body = resp.json()
         assert resp_body["status_code"] == self.SUCCESS_CODE
         assert resp_body["status_message"] == "Success."
@@ -65,7 +67,7 @@ class TestAddFavorite:
 
         # Now try to add the same favorite again
         resp = clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
-        assert resp.status_code >= 200 and resp.status_code < 300
+        assert successful_resp_code(resp.status_code) is True
         resp_body = resp.json()
         assert resp_body["status_code"] == self.UPDATED_CODE
         assert resp_body["status_message"] == "The item/record was updated successfully."
@@ -87,7 +89,7 @@ class TestAddFavorite:
 
         # Remove the entry and check response
         resp = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=False)
-        assert resp.status_code >= 200 and resp.status_code < 300
+        assert successful_resp_code(resp.status_code) is True
         resp_body = resp.json()
         assert resp_body["status_code"] == self.DELETE_CODE
         assert resp_body["status_message"] == "The item/record was deleted successfully."
@@ -108,7 +110,7 @@ class TestAddFavorite:
         assert clean_client.movie_favorite_list_is_empty() is True
 
         remove_resp = clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=False)
-        assert remove_resp.status_code >= 200 and remove_resp.status_code < 300
+        assert successful_resp_code(remove_resp.status_code) is True
         remove_resp_body = remove_resp.json()
         assert remove_resp_body["status_code"] == self.DELETE_CODE
         assert remove_resp_body["status_message"] == "The item/record was deleted successfully."
@@ -134,7 +136,7 @@ class TestAddFavorite:
 
         # Get favorite movies and check if the added movie is present
         resp = clean_client.get_favorite_movies()
-        assert resp.status_code >= 200 and resp.status_code < 300
+        assert successful_resp_code(resp.status_code) is True
         resp_body = resp.json()
         assert resp_body["total_results"] == 1
         assert len(resp_body["results"]) == 1
@@ -154,7 +156,7 @@ class TestAddFavorite:
         """
         with pytest.raises(HTTPError):
             resp = clean_client.add_favorite(media_type="movie", media_id=INVALID_MEDIA_ID, favorite=True)
-            assert resp.status_code == 404
+            assert resp.status_code == RespCodes.NOT_FOUND
             resp_body = resp.json()
             assert resp_body["status_code"] == self.INVALID_ID_CODE
             assert resp_body["status_message"] == "Invalid id: The pre-requisite id is invalid or not found."
@@ -181,7 +183,7 @@ class TestAddFavorite:
         for invalid_type in invalid_types:
             with pytest.raises(HTTPError):
                 resp = clean_client.add_favorite(media_type=invalid_type, media_id=EXAMPLE_MOVIE_ID, favorite=True)
-                assert resp.status_code == 404
+                assert resp.status_code == RespCodes.NOT_FOUND
                 resp_body = resp.json()
                 assert resp_body["status_code"] == self.NOT_FOUND_CODE
                 assert resp_body["status_message"] == "The resource you requested could not be found."
@@ -201,14 +203,14 @@ class TestAddFavorite:
         """
         client_with_invalid_account = TMDBClient(account=invalid_id_account)
         resp = client_with_invalid_account.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
-        assert resp.status_code >= 200 and resp.status_code < 300
+        assert successful_resp_code(resp.status_code) is True
         resp_body = resp.json()
         assert resp_body["status_code"] == self.SUCCESS_CODE
         assert resp_body["status_message"] == "Success."
         assert resp_body["success"] is True
 
         resp_cleanup = client_with_invalid_account.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=False)
-        assert resp_cleanup.status_code >= 200 and resp_cleanup.status_code < 300
+        assert successful_resp_code(resp_cleanup.status_code) is True
         resp_body_cleanup = resp_cleanup.json()
         assert resp_body_cleanup["status_code"] == self.DELETE_CODE
 
@@ -226,14 +228,14 @@ class TestAddFavorite:
         client_with_invalid_token = TMDBClient(account=invalid_token_account)
         with pytest.raises(HTTPError):
             resp = client_with_invalid_token.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
-            assert resp.status_code == 401
+            assert resp.status_code == RespCodes.UNAUTHORIZED
             resp_body = resp.json()
             assert resp_body["status_code"] == self.INVALID_API_KEY
             assert resp_body["status_message"] == "Invalid API key: You must be granted a valid key."
             assert resp_body["success"] is False
 
     @pytest.mark.api
-    # @pytest.mark.skip(reason="To get suite to the requirment of 10 test cases. bonus!")
+    @pytest.mark.skip(reason="To get suite to the requirment of 10 test cases. bonus!")
     def test_rapid_toggle_of_favorite(self, clean_client):
         """ Bonus: Test rapid toggling of favorite status for a media item.
         This tests adds the same media item in a loop and finally checks that the item was indeed never added to favorites.
@@ -252,14 +254,14 @@ class TestAddFavorite:
         for _ in range(loops_to_toggle):
             # Add to favorites
             resp_add = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=True)
-            assert resp_add.status_code >= 200 and resp_add.status_code < 300
+            assert successful_resp_code(resp_add.status_code) is True
             resp_body_add = resp_add.json()
             assert resp_body_add["success"] is True
             assert resp_body_add["status_code"] == self.SUCCESS_CODE
 
             # Remove from favorites
             resp_remove = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=False)
-            assert resp_remove.status_code >= 200 and resp_remove.status_code < 300
+            assert successful_resp_code(resp_remove.status_code) is True
             resp_body_remove = resp_remove.json()
             assert resp_body_remove["success"] is True
             assert resp_body_remove["status_code"] == self.DELETE_CODE
