@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from playwright.sync_api import expect, Playwright
 
 from web_ui.pages import LoginPage, InventoryPage, CartPage
-from web_ui.models import User, PageUrls
+from web_ui.models import User, PageUrls, SortOptions
 
 load_dotenv()
 
@@ -31,39 +31,14 @@ def user():
         raise ValueError("Environment variables SAUCE_USERNAME and SAUCE_PASSWORD must be set")
     return User(username=username, password=password)
 
-
-@pytest.mark.web_ui
-@pytest.mark.skip(reason="Skipping homepage test for demonstration purposes")
-def test_sauce_homepage(page):
-    page.goto("https://www.saucedemo.com/")
-
-@pytest.mark.web_ui
-@pytest.mark.skip(reason="Skipping login test for demonstration purposes")
-def test_login_page(page, user):
-    login_page = LoginPage(page, user)
-    login_page.navigate()
-    expect(login_page.page).to_have_url(PageUrls.LOGIN)
-
-    login_page.login()
-    expect(page).to_have_url(PageUrls.INVENTORY)
-
-@pytest.mark.web_ui
-@pytest.mark.skip(reason="Skipping sorting test for demonstration purposes")
-def test_sorting_flow(page, user):
-    login_page = LoginPage(page, user)
-    inventory_page = InventoryPage(page)
-    login_page.navigate()
-    login_page.login()
-
-    # Sort items low to high
-    inventory_page.sort_product(InventoryPage.SortOptions.LOHI)
-    assert inventory_page.get_first_item_name() == CHEAPEST_ITEM_NAME
-    assert inventory_page.get_first_item_price() == CHEAPEST_ITEM_PRICE
-    assert inventory_page.get_last_item_name() == EXPENSIVE_ITEM_NAME
-    assert inventory_page.get_last_item_price() == EXPENSIVE_ITEM_PRICE
-
 @pytest.mark.web_ui
 def test_sauce_shopping_flow(page, user):
+    """ Test case for a full shopping flow for sorting, adding to cart, and removing from cart
+    Checks along the way:
+    - sorting low to high was applied by checking the first and last item name and price
+    - Clicking cart takes you to cart page
+    - Item count and items are in cart after entering and removing items
+    """
     login_page = LoginPage(page, user)
     inventory_page = InventoryPage(page)
     cart_page = CartPage(page)
@@ -71,7 +46,11 @@ def test_sauce_shopping_flow(page, user):
     login_page.login()
 
     # Sort items low to high
-    inventory_page.sort_product(InventoryPage.SortOptions.LOHI)
+    inventory_page.sort_product(SortOptions.LOHI)
+    assert inventory_page.get_first_item_name() == CHEAPEST_ITEM_NAME
+    assert inventory_page.get_first_item_price() == CHEAPEST_ITEM_PRICE
+    assert inventory_page.get_last_item_name() == EXPENSIVE_ITEM_NAME
+    assert inventory_page.get_last_item_price() == EXPENSIVE_ITEM_PRICE
 
     # Add 2 items to cart and go to cart
     for item in ITEMS_TO_ADD:

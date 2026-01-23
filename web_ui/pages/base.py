@@ -2,7 +2,6 @@ from playwright.sync_api import Page
 from abc import ABC, abstractmethod
 
 
-
 class BasePage(ABC):
     """ Abstract base class for all pgaes ojects for saucedemo.com
     Upon inspection this website has elements with data-test attributes and that
@@ -33,16 +32,9 @@ class BasePage(ABC):
         return self.page.get_by_test_id(data_id).inner_text()
 
     def get_element_count(self, data_id: str) -> int:
-        """ Base method to get the count of elements matching a given selector
-        A selector in this case can be an element class:
-        - .inventory_item
-        - .cart_item
-        The main use-case will be this but any selector can work
-        """
+        """ Base method to get the count of elements from data-test attribute """
         return self.page.get_by_test_id(data_id).count()
 
-    def get_element_texts(self, data_id: str) -> list[str]:
-        """ Base method to get the inner texts of all elements matching a given selector
-        Similar to get_element_count, this will be mainly used for element classes like .inventory_item_name
-        """
+    def get_all_texts(self, data_id: str) -> list[str]:
+        """ Base method to get the inner texts of all elements with the data-test attribute """
         return self.page.get_by_test_id(data_id).all_inner_texts()
