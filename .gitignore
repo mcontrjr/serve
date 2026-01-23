@@ -208,3 +208,6 @@ __marimo__/
 
 # Playwright
 test-results/
+
+# Test Reports
+html_reports/

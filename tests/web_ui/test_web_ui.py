@@ -1,13 +1,10 @@
 import pytest
-import os
-from dotenv import load_dotenv
-from playwright.sync_api import expect, Playwright
+from playwright.sync_api import expect, Page
 
 from web_ui.pages import LoginPage, InventoryPage, CartPage
-from web_ui.models import User, PageUrls, SortOptions
+from web_ui.models import PageUrls, SortOptions, User
 
-load_dotenv()
-
+# Static Test Data
 CHEAPEST_ITEM_NAME = "Sauce Labs Onesie"
 EXPENSIVE_ITEM_NAME = "Sauce Labs Fleece Jacket"
 CHEAPEST_ITEM_PRICE = "$7.99"
@@ -19,20 +16,8 @@ ITEMS_TO_ADD = [  # InventoryPage
 ]
 ITEM_TO_REMOVE = "remove-sauce-labs-onesie"  # CartPage
 
-@pytest.fixture(scope="session", autouse=True)
-def set_test_id_attribute(playwright: Playwright):
-    playwright.selectors.set_test_id_attribute("data-test")
-
-@pytest.fixture()
-def user():
-    username = os.getenv("SAUCE_USERNAME")
-    password = os.getenv("SAUCE_PASSWORD")
-    if username is None or password is None:
-        raise ValueError("Environment variables SAUCE_USERNAME and SAUCE_PASSWORD must be set")
-    return User(username=username, password=password)
-
 @pytest.mark.web_ui
-def test_sauce_shopping_flow(page, user):
+def test_sauce_shopping_flow(page: Page, user: User):
     """ Test case for a full shopping flow for sorting, adding to cart, and removing from cart
     Checks along the way:
     - sorting low to high was applied by checking the first and last item name and price

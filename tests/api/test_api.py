@@ -1,11 +1,7 @@
 import pytest
-import os
-from dotenv import load_dotenv
 from requests.exceptions import HTTPError
 
-from api.client import TMDBClient, Account
-
-load_dotenv()
+from api.client import TMDBClient
 
 # Static Test Data
 EXAMPLE_MOVIE_ID = 278  # The Shawshank Redemption
@@ -13,54 +9,6 @@ EXAMPLE_TV_ID = 250307   # The Pitt
 INVALID_MEDIA_ID = 9999999999  # For negative test cases
 INVALID_ACCOUNT_ID = 0  # Should default to correct account ID
 INVALID_TOKEN = "invalid_token"  # For negative test cases
-
-@pytest.fixture(scope="session")
-def token():
-    """ Token fixture for tests for the entire pytest session """
-    token = os.getenv("READ_ACCESS_TOKEN")
-    if not token:
-        pytest.skip("READ_ACCESS_TOKEN not set in environment variables")
-    return token
-
-@pytest.fixture(scope="session")
-def account_id():
-    """ Account ID fixture for tests for the entire pytest session """
-    account_id = os.getenv("ACCOUNT_ID")
-    if not account_id:
-        pytest.skip("ACCOUNT_ID not set in environment variables")
-    return account_id
-
-@pytest.fixture(scope="session")
-def account(token, account_id):
-    """ Account fixture for tests for the entire pytest session """
-    return Account(token=token, id=account_id)
-
-@pytest.fixture(scope="session")
-def invalid_id_account(token):
-    return Account(token=token, id=INVALID_ACCOUNT_ID)
-
-@pytest.fixture(scope="session")
-def invalid_token_account(account_id):
-    return Account(token=INVALID_TOKEN, id=account_id)
-
-@pytest.fixture
-def clean_client(account):
-    """ Test client fixture that is generated once per test and cleaned up after use """
-    clean_client = TMDBClient(account)
-    yield clean_client
-
-    # (id, media_type)
-    items_to_remove = [
-        (EXAMPLE_MOVIE_ID, "movie"),
-        (EXAMPLE_TV_ID, "tv"),
-    ]
-
-    for id, media_type in items_to_remove:
-        try:
-            clean_client.add_favorite(media_type=media_type, media_id=id, favorite=False)
-        except Exception as e:
-            print(f"Cleanup failed for {media_type} with ID {id}: {e}")
-            print("Failure occured in clean up and not test case")
 
 class TestAddFavorite:
 
@@ -75,6 +23,8 @@ class TestAddFavorite:
     def test_add_favorite_movie_type(self, clean_client):
         """ Test adding a favorite movie to a clean user with no favorites.
         This is the happy path test case that you can favorite a movie type with a valid movie id.
+        This only checks that the response is successful and contains expected fields and not that
+        the media was actually added to favorites. This will come later.
         """
         resp = clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
         assert resp.status_code >= 200 and resp.status_code < 300
@@ -87,6 +37,8 @@ class TestAddFavorite:
     def test_add_favorite_tv_type(self, clean_client):
         """ Test adding a favorite TV show to a clean user with no favorites.
         This is the happy path of adding a favorite tv type with a valid tv id.
+        This again only check that the response is successful and contains expected fields.
+        This is the other supported media type which is 'tv'.
         """
         resp = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=True)
         assert resp.status_code >= 200 and resp.status_code < 300
@@ -98,6 +50,8 @@ class TestAddFavorite:
     @pytest.mark.api
     def test_add_duplicate_favorite(self, clean_client):
         """ Test adding a duplicate favorite media (idempotency).
+        This can happen if a user gets a but trigger happy in a UI or if there were back to back
+        requests due to a retry, regardless the API response has a different response.
         This test checks the response for:
         - Successful response code
         - expected status code for adding duplicate favorite
@@ -120,6 +74,8 @@ class TestAddFavorite:
     @pytest.mark.api
     def test_remove_favorite(self, clean_client):
         """ Test removing a favorite media by setting favorite to False.
+        This is the happy path of removing a favorite media that was previously added.
+        The API also returns a specific response for successful deletion so is good for contract regression tests.
         This test checks the response for:
         - Successful response code
         - expected status code in body for deletion
@@ -141,6 +97,8 @@ class TestAddFavorite:
     def test_remove_favorite_that_is_not_in_list(self, clean_client):
         """ Test removing a favorite media that is not in the favorite list.
         Initially the account has no favorites which we will assert before removing.
+        The API allows removing non-existent favorites and returns the same response
+        as if the media was actually favorited so good to set a baseline.
         The response for removing a non-existent favorite is checked for:
         - successful response code
         - expected status code for deletion
@@ -160,11 +118,16 @@ class TestAddFavorite:
     def test_favorite_is_added_to_list(self, clean_client):
         """ Test that after adding a favorite media, it appears in the favorite list.
         This test checks that the added favorite media is present in the favorite movies list.
+        This can be seen as an integration test between assing a favorite and retrieving favorites.
+        Regardless this validates end to end that not only the request was successful but the media was actually added.
         The response of get favorite movies is validated for:
         - length of results being 1
         - total_results being 1
         - single result's id matches that of the test
         - response status code for GET is successful
+
+        Note: You can create models for the movies added and do more exact checks in the GET endpoint
+        but this assignment focuses more on the POST Add Favorite endpoint and implicitly tests the GET endpoint as well.
         """
         # Add a favorite movie
         clean_client.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
@@ -181,6 +144,8 @@ class TestAddFavorite:
     @pytest.mark.api
     def test_add_favorite_invalid_media_id(self, clean_client):
         """ Tests adding an invalid media ID to favorites.
+        This is a negative test where we try to add an invalid ID that could have been malicious or an error.
+        You can expand this to try the full interger range that the API supports.
         The test checks the response for:
         - valid status code for invalid media ID
         - 404 Response Code
@@ -198,6 +163,7 @@ class TestAddFavorite:
     @pytest.mark.api
     def test_add_invalid_media_types(self, clean_client):
         """ Test adding a favorite with invalid media types.
+        This is a negative test for invalid media types where non of the requests should go through.
         The response is expected to raise an HTTPError and will check the response for:
         - Not found status code (404)
         - exact status message
@@ -224,7 +190,9 @@ class TestAddFavorite:
     @pytest.mark.api
     def test_account_id_defaults_correctly(self, invalid_id_account):
         """ Test that passing an invalid account ID uses the default from the API token.
-        Putting an invalid account ID should not raise an error and the request should succeed.
+        I read in the docs that the accound ID should default to the account linked to the
+        token and thought this would be good to validate. Also would be good to test another
+        valid account ID which is not linked to the token to ensure it still defaults.
         Response is checked for:
         - successful response code
         - status code is successful
@@ -246,6 +214,15 @@ class TestAddFavorite:
 
     @pytest.mark.api
     def test_invalid_token(self, invalid_token_account):
+        """ Tests adding a favorite with an invalid API token.
+        This is more of a security test since no request should succeed without a valid token.
+        This is a test that, for redundancy, might be good to run for all endpoints but wanted to include.
+        The response checks for:
+        - unauthorized response code (401)
+        - exact status message
+        - success field being False
+        - expected status code for invalid API key
+        """
         client_with_invalid_token = TMDBClient(account=invalid_token_account)
         with pytest.raises(HTTPError):
             resp = client_with_invalid_token.add_favorite(media_type="movie", media_id=EXAMPLE_MOVIE_ID, favorite=True)
@@ -256,9 +233,12 @@ class TestAddFavorite:
             assert resp_body["success"] is False
 
     @pytest.mark.api
+    # @pytest.mark.skip(reason="To get suite to the requirment of 10 test cases. bonus!")
     def test_rapid_toggle_of_favorite(self, clean_client):
-        """ Test rapid toggling of favorite status for a media item.
+        """ Bonus: Test rapid toggling of favorite status for a media item.
         This tests adds the same media item in a loop and finally checks that the item was indeed never added to favorites.
+        In a UI rapidly toggling a button can miss one but this mimics the underlying API calls.
+        This is very clear that at the end of the loops the media should not be favorited.
         Each response in the add/remove loop is checked for:
         - successful response code
         - success field being True
@@ -268,8 +248,7 @@ class TestAddFavorite:
         - successful response code
         - total_results being 0
         """
-
-        loops_to_toggle = 3
+        loops_to_toggle = 10
         for _ in range(loops_to_toggle):
             # Add to favorites
             resp_add = clean_client.add_favorite(media_type="tv", media_id=EXAMPLE_TV_ID, favorite=True)
