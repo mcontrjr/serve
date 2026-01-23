@@ -18,7 +18,7 @@ def token() -> str:
     """ Token fixture for tests for the entire pytest session """
     token = os.getenv("READ_ACCESS_TOKEN")
     if not token:
-        pytest.skip("READ_ACCESS_TOKEN not set in environment variables")
+        pytest.skip("READ_ACCESS_TOKEN not set in .env")
     return token
 
 @pytest.fixture(scope="session")
@@ -26,7 +26,7 @@ def account_id() -> int:
     """ Account ID fixture for tests for the entire pytest session """
     account_id = os.getenv("ACCOUNT_ID")
     if not account_id:
-        pytest.skip("ACCOUNT_ID not set in environment variables")
+        pytest.skip("ACCOUNT_ID not set in .env")
     return int(account_id)
 
 @pytest.fixture(scope="session")

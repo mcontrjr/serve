@@ -23,6 +23,7 @@ class SELECTORS(StrEnum):
     LOGIN = "login-button"
     SORT_DROPDOWN = "product-sort-container"
     SHOPPING_CART_LINK = "shopping-cart-link"
+    SHOPPING_CART_BADGE = "shopping-cart-badge"
     CART_ITEM = "inventory-item"
     INVENTORY_ITEM_NAME = "inventory-item-name"
     ITEM_NAME = "inventory-item"

@@ -17,5 +17,5 @@ def user():
     username = os.getenv("SAUCE_USERNAME")
     password = os.getenv("SAUCE_PASSWORD")
     if username is None or password is None:
-        raise ValueError("Environment variables SAUCE_USERNAME and SAUCE_PASSWORD must be set")
+        pytest.skip("Either SAUCE_PASSWORD or SAUCE_USERNAME are not set .env")
     return User(username=username, password=password)

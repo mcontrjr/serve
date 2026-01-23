@@ -32,6 +32,18 @@ To only run either the api or web_ui suites you can pass a positional argument.
 ./test.bash web_ui
 ```
 
+If you want to just run the tests with pytest directly:
+
+```bash
+source .venv/bin/activate
+# full suite
+pytest
+# Using markers for each suite
+pytest -m api
+# or
+pytest -m web_ui
+```
+
 ## Overview
 
 Both suites are implemented using pytest as the test execution framework and reporting.

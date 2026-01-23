@@ -26,7 +26,6 @@ class BasePage(ABC):
         """ Base method to fill an input field by its data-test attribute """
         self.page.get_by_test_id(data_id).fill(value)
 
-
     def get_text(self, data_id: str) -> str:
         """ Base method to get the inner text of an element by its data-test attribute """
         return self.page.get_by_test_id(data_id).inner_text()
@@ -38,3 +37,7 @@ class BasePage(ABC):
     def get_all_texts(self, data_id: str) -> list[str]:
         """ Base method to get the inner texts of all elements with the data-test attribute """
         return self.page.get_by_test_id(data_id).all_inner_texts()
+
+    def is_visible(self, data_id: str) -> bool:
+        """ Base method to check if an element is visible from the data-test attribute """
+        return self.page.get_by_test_id(data_id).is_visible()

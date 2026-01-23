@@ -235,7 +235,7 @@ class TestAddFavorite:
             assert resp_body["success"] is False
 
     @pytest.mark.api
-    @pytest.mark.skip(reason="To get suite to the requirment of 10 test cases. bonus!")
+    @pytest.mark.skip(reason="To get suite to the requirement of 10 test cases. bonus!")
     def test_rapid_toggle_of_favorite(self, clean_client):
         """ Bonus: Test rapid toggling of favorite status for a media item.
         This tests adds the same media item in a loop and finally checks that the item was indeed never added to favorites.

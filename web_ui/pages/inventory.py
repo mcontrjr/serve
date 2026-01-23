@@ -38,6 +38,15 @@ class InventoryPage(BasePage):
         """
         self.click(add_to_cart_id)
 
+    def get_badge_count(self) -> int:
+        """ Method to get the count of the badge if visible using 'shopping-cart-badge' id
+        If not visible assume 0
+        """
+        if self.is_visible(SELECTORS.SHOPPING_CART_BADGE):
+            return int(self.get_text(SELECTORS.SHOPPING_CART_BADGE))
+        else:
+            return 0
+
     def go_to_cart(self):
         """ Method to navigate to the cart page by clicking the shopping cart link """
         self.click(SELECTORS.SHOPPING_CART_LINK)
